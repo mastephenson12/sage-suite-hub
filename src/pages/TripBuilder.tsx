@@ -152,7 +152,7 @@ const TripBuilder: React.FC = () => {
     readChoice(searchParams.get('length'), tripLengthOptions, 'full-day')
   );
   const [season, setSeason] = useState<TripSeason>(
-    readChoice(searchParams.get('season'), seasonOptions, 'spring')
+    readChoice(searchParams.get('season'), seasonOptions, seasonForDate(localDateString()))
   );
   const [outingDate, setOutingDate] = useState(() => {
     const candidate = searchParams.get('date');
@@ -728,9 +728,9 @@ const TripBuilder: React.FC = () => {
                 <h3 className="text-lg font-black">Weather check for {outingDate}</h3>
                 {aiPlan.conditions.status === 'available' ? <>
                   <p className="mt-2 font-semibold">{aiPlan.conditions.location}: {aiPlan.conditions.summary}{aiPlan.conditions.highF !== null ? ` · High ${aiPlan.conditions.highF}°F` : ''}{aiPlan.conditions.lowF !== null ? ` · Low ${aiPlan.conditions.lowF}°F` : ''}{aiPlan.conditions.precipitationChance !== null ? ` · Rain chance up to ${aiPlan.conditions.precipitationChance}%` : ''}</p>
-                  {aiPlan.conditions.alerts.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 bg-white p-3"><p className="font-black">Active weather alerts</p><p className="text-sm">{aiPlan.conditions.alerts.join(' · ')}</p><p className="mt-1 text-sm">Follow the official alert and use the backup plan if conditions are unsafe.</p></div>}
+                  {aiPlan.conditions.alerts.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 bg-white p-3"><p className="font-black">Weather alerts active now near this area</p><p className="text-sm">{aiPlan.conditions.alerts.join(' · ')}</p><p className="mt-1 text-sm">Follow the official alert and use the backup plan if conditions are unsafe.</p></div>}
                   {hasKids === 'yes' && aiPlan.conditions.highF !== null && aiPlan.conditions.highF >= 95 && <p className="mt-3 font-bold">High heat is forecast. For a group with children, choose the air-conditioned or shaded backup instead of an exposed outdoor outing.</p>}
-                </> : <p className="mt-2 text-sm">{aiPlan.conditions.message}</p>}
+                </> : null}
                 <p className="mt-3 text-xs">{aiPlan.conditions.message}</p>
                 <a className="mt-2 inline-block text-sm font-bold underline" href={aiPlan.conditions.sourceUrl} target="_blank" rel="noreferrer">Check the National Weather Service forecast</a>
               </section>
