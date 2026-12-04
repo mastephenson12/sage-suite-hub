@@ -156,7 +156,7 @@ const TripBuilder: React.FC = () => {
   );
   const [outingDate, setOutingDate] = useState(() => {
     const candidate = searchParams.get('date');
-    return candidate && /^\\d{4}-\\d{2}-\\d{2}$/.test(candidate) ? candidate : localDateString();
+    return candidate && /^\d{4}-\d{2}-\d{2}$/.test(candidate) ? candidate : localDateString();
   });
   const [dietaryNeeds, setDietaryNeeds] = useState<string[]>([]);
   const [kidAgeGroup, setKidAgeGroup] = useState<KidAgeGroup>(
@@ -723,6 +723,19 @@ const TripBuilder: React.FC = () => {
                 : 'Your plan will bring together your main outdoor stop, realistic timing, food, bathrooms, shade and a backup option.'}
             </p>
 
+            {submitted && aiPlan?.conditions && (
+              <section className={`mt-6 rounded-2xl border p-5 ${aiPlan.conditions.alerts.length || (hasKids === 'yes' && aiPlan.conditions.highF !== null && aiPlan.conditions.highF >= 95) ? 'border-amber-400 bg-amber-50' : 'border-sky-200 bg-sky-50'}`} aria-label="National Weather Service forecast">
+                <h3 className="text-lg font-black">Weather check for {outingDate}</h3>
+                {aiPlan.conditions.status === 'available' ? <>
+                  <p className="mt-2 font-semibold">{aiPlan.conditions.location}: {aiPlan.conditions.summary}{aiPlan.conditions.highF !== null ? ` · High ${aiPlan.conditions.highF}°F` : ''}{aiPlan.conditions.lowF !== null ? ` · Low ${aiPlan.conditions.lowF}°F` : ''}{aiPlan.conditions.precipitationChance !== null ? ` · Rain chance up to ${aiPlan.conditions.precipitationChance}%` : ''}</p>
+                  {aiPlan.conditions.alerts.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 bg-white p-3"><p className="font-black">Active weather alerts</p><p className="text-sm">{aiPlan.conditions.alerts.join(' · ')}</p><p className="mt-1 text-sm">Follow the official alert and use the backup plan if conditions are unsafe.</p></div>}
+                  {hasKids === 'yes' && aiPlan.conditions.highF !== null && aiPlan.conditions.highF >= 95 && <p className="mt-3 font-bold">High heat is forecast. For a group with children, choose the air-conditioned or shaded backup instead of an exposed outdoor outing.</p>}
+                </> : <p className="mt-2 text-sm">{aiPlan.conditions.message}</p>}
+                <p className="mt-3 text-xs">{aiPlan.conditions.message}</p>
+                <a className="mt-2 inline-block text-sm font-bold underline" href={aiPlan.conditions.sourceUrl} target="_blank" rel="noreferrer">Check the National Weather Service forecast</a>
+              </section>
+            )}
+
             {submitted && destinationFacts?.id === 'papago-park' && <ReadyToGoCard wantsShade={wantsShade} needsStrollerAccess={needsStrollerAccess} />}
 
             {destinationFacts && (!submitted || destinationFacts.id !== 'papago-park') && (
@@ -991,7 +1004,8 @@ const TripBuilder: React.FC = () => {
                 </section>
 
                 <details className="journey-disclosure"><summary>More preparation tips</summary><ul className="space-y-2">{plan.extras.map(item => <li key={item}>{item}</li>)}</ul></details>
-                <TripBuilderResultEnhancer tripPreferences={shareParams.toString()} itinerary={hourlyItinerary} personalizing={aiPlanStatus === 'loading'} sections={[
+                <TripBuilderResultEnhancer tripPreferences={shareParams.toString()} itinerary={hourlyItinerary} personalizing={aiPlanStatus === 'loading'} dietaryNeeds={dietaryNeeds} sections={[
+                  ...(dietaryNeeds.length ? [{title: 'Food preferences', description: `${dietaryNeeds.join(', ')}. For allergies, contact the venue directly to confirm ingredients and cross-contact.`}] : []),
                   {title: 'Trip overview', description: plan.intro},
                   ...(isEstrella ? [{title:'Fit and tradeoffs',description:estrellaVisit.notes.length ? estrellaVisit.notes.join(' ') : 'A short visit; recheck the current park alert before departure.'},{title:'Directions and current conditions',description:`Park entrance: ${ESTRELLA_DIRECTIONS} Current alert: ${ESTRELLA_ALERT}`}]:[]),
                   {title: 'Starting area', description: `${originLabel(origin)}. Drive limit: ${maxDriveMinutes} minutes one way. Times are planning estimates; check your route before leaving.`},
