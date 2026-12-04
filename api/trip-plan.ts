@@ -48,7 +48,7 @@ function parseRequest(value: unknown): TripPlanRequest | null {
   const dietaryNeeds = Array.isArray(body.dietaryNeeds) && body.dietaryNeeds.length <= 5 && body.dietaryNeeds.every(item => typeof item === 'string' && allowedDietaryNeeds.has(item))
     ? [...new Set(body.dietaryNeeds as string[])]
     : body.dietaryNeeds === undefined ? [] : null;
-  const dateParts = outingDate?.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+  const dateParts = outingDate?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   const validDate = dateParts && new Date(Date.UTC(Number(dateParts[1]), Number(dateParts[2]) - 1, Number(dateParts[3]))).toISOString().slice(0, 10) === outingDate;
   if (body.origin !== undefined && !origins.some(option => option.value === body.origin)) return null;
 
