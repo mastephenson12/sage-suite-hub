@@ -102,6 +102,26 @@ function readChoice<T extends string>(
   return value && options.includes(value as T) ? (value as T) : fallback;
 }
 
+function localDateString(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function seasonForDate(value: string): TripSeason {
+  const month = Number(value.slice(5, 7));
+  if ([3, 4, 5].includes(month)) return 'spring';
+  if ([6, 7, 8].includes(month)) return 'summer';
+  if ([9, 10, 11].includes(month)) return 'fall';
+  return 'winter';
+}
+
+const dietaryOptions = [
+  ['vegetarian', 'Vegetarian'], ['vegan', 'Vegan'], ['gluten-free', 'Gluten-free'],
+  ['dairy-free', 'Dairy-free'], ['nut-allergy', 'Nut allergy'],
+] as const;
+
 function readBoolean(value: string | null, fallback: boolean): boolean {
   if (value === 'true') return true;
   if (value === 'false') return false;
@@ -132,8 +152,13 @@ const TripBuilder: React.FC = () => {
     readChoice(searchParams.get('length'), tripLengthOptions, 'full-day')
   );
   const [season, setSeason] = useState<TripSeason>(
-    readChoice(searchParams.get('season'), seasonOptions, 'spring')
+    readChoice(searchParams.get('season'), seasonOptions, seasonForDate(localDateString()))
   );
+  const [outingDate, setOutingDate] = useState(() => {
+    const candidate = searchParams.get('date');
+    return candidate && /^\d{4}-\d{2}-\d{2}$/.test(candidate) ? candidate : localDateString();
+  });
+  const [dietaryNeeds, setDietaryNeeds] = useState<string[]>([]);
   const [kidAgeGroup, setKidAgeGroup] = useState<KidAgeGroup>(
     readChoice(searchParams.get('ages'), kidAgeGroupOptions, 'elementary')
   );
@@ -162,7 +187,7 @@ const TripBuilder: React.FC = () => {
   React.useEffect(() => () => {
     activePlanRequest.current?.abort();
     activePlanRequest.current = null;
-  }, [location, origin, hasKids, activity, length, season, kidAgeGroup, wantsShade, needsBathrooms, prefersEasyWalking, needsStrollerAccess, maxDriveMinutes]);
+  }, [location, origin, hasKids, activity, length, season, kidAgeGroup, wantsShade, needsBathrooms, prefersEasyWalking, needsStrollerAccess, maxDriveMinutes, outingDate, dietaryNeeds]);
 
   React.useEffect(() => {
     if (searchParams.get('source') !== 'health-travels-matcher') return;
@@ -355,6 +380,7 @@ const TripBuilder: React.FC = () => {
   shareParams.set('activity', activity);
   shareParams.set('length', length);
   shareParams.set('season', season);
+  shareParams.set('date', outingDate);
   shareParams.set('ages', kidAgeGroup);
   shareParams.set('shade', String(wantsShade));
   shareParams.set('bathrooms', String(needsBathrooms));
@@ -362,7 +388,7 @@ const TripBuilder: React.FC = () => {
   shareParams.set('stroller', String(needsStrollerAccess));
   shareParams.set('drive', String(maxDriveMinutes));
   shareParams.set('origin', origin);
-  ['source', 'needs', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].forEach((key) => {
+  ['source', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].forEach((key) => {
     const value = searchParams.get(key);
     if (value) shareParams.set(key, value);
   });
@@ -390,11 +416,6 @@ const TripBuilder: React.FC = () => {
     setAiPlanStatus('loading');
     setSearchParams(shareParams, { replace: true });
 
-    if (isEstrella) {
-      setAiPlanStatus('idle');
-      return;
-    }
-
     const controller = new AbortController();
     activePlanRequest.current = controller;
     try {
@@ -405,6 +426,8 @@ const TripBuilder: React.FC = () => {
         activity,
         length,
         season,
+        outingDate,
+        dietaryNeeds,
         kidAgeGroup: hasKids === 'yes' ? kidAgeGroup : 'not applicable',
         wantsShade,
         needsBathrooms,
@@ -550,6 +573,15 @@ const TripBuilder: React.FC = () => {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
+                  <label htmlFor="trip-date" className="mb-2 flex items-center gap-2 text-sm font-semibold">
+                    <CalendarDays className="h-4 w-4 text-orange-500" />
+                    Exact outing date
+                  </label>
+                  <input id="trip-date" type="date" min={localDateString()} value={outingDate}
+                    onChange={(e) => { setSubmitted(false); setAiPlan(null); setAiPlanStatus('idle'); setOutingDate(e.target.value); if (e.target.value) setSeason(seasonForDate(e.target.value)); }}
+                    className="w-full rounded-2xl border border-zinc-300 px-4 py-3 text-base outline-none transition focus:ring-2 focus:ring-zinc-400" />
+                </div>
+                <div>
                   <label htmlFor="trip-season" className="mb-2 flex items-center gap-2 text-sm font-semibold">
                     <CalendarDays className="h-4 w-4 text-orange-500" />
                     When are you going?
@@ -647,6 +679,17 @@ const TripBuilder: React.FC = () => {
                 </div>
               </div>
 
+              <fieldset className="md:col-span-2 rounded-2xl border border-zinc-200 bg-white p-4">
+                <legend className="px-1 text-sm font-black text-zinc-700">Food preferences (optional)</legend>
+                <p className="mb-3 text-xs leading-relaxed text-zinc-500">Used to tailor Sage’s food suggestions. Allergy selections are not a safety check; confirm ingredients and cross-contact directly with each venue. These choices stay out of the share link.</p>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {dietaryOptions.map(([value, label]) => <label key={value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 p-3 text-sm font-semibold">
+                    <input type="checkbox" checked={dietaryNeeds.includes(value)} onChange={(e) => { setSubmitted(false); setAiPlan(null); setAiPlanStatus('idle'); setDietaryNeeds(current => e.target.checked ? [...current, value] : current.filter(item => item !== value)); }} className="mt-1" />
+                    <span>{label}</span>
+                  </label>)}
+                </div>
+              </fieldset>
+
               <button
                 type="submit"
                 aria-describedby={submitted ? 'trip-builder-status' : undefined}
@@ -679,6 +722,19 @@ const TripBuilder: React.FC = () => {
                 ? plan.intro
                 : 'Your plan will bring together your main outdoor stop, realistic timing, food, bathrooms, shade and a backup option.'}
             </p>
+
+            {submitted && aiPlan?.conditions && (
+              <section className={`mt-6 rounded-2xl border p-5 ${aiPlan.conditions.alerts.length || (hasKids === 'yes' && aiPlan.conditions.highF !== null && aiPlan.conditions.highF >= 95) ? 'border-amber-400 bg-amber-50' : 'border-sky-200 bg-sky-50'}`} aria-label="National Weather Service forecast">
+                <h3 className="text-lg font-black">Weather check for {outingDate}</h3>
+                {aiPlan.conditions.status === 'available' ? <>
+                  <p className="mt-2 font-semibold">{aiPlan.conditions.location}: {aiPlan.conditions.summary}{aiPlan.conditions.highF !== null ? ` · High ${aiPlan.conditions.highF}°F` : ''}{aiPlan.conditions.lowF !== null ? ` · Low ${aiPlan.conditions.lowF}°F` : ''}{aiPlan.conditions.precipitationChance !== null ? ` · Rain chance up to ${aiPlan.conditions.precipitationChance}%` : ''}</p>
+                  {aiPlan.conditions.alerts.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 bg-white p-3"><p className="font-black">Weather alerts active now near this area</p><p className="text-sm">{aiPlan.conditions.alerts.join(' · ')}</p><p className="mt-1 text-sm">Follow the official alert and use the backup plan if conditions are unsafe.</p></div>}
+                  {hasKids === 'yes' && aiPlan.conditions.highF !== null && aiPlan.conditions.highF >= 95 && <p className="mt-3 font-bold">High heat is forecast. For a group with children, choose the air-conditioned or shaded backup instead of an exposed outdoor outing.</p>}
+                </> : null}
+                <p className="mt-3 text-xs">{aiPlan.conditions.message}</p>
+                <a className="mt-2 inline-block text-sm font-bold underline" href={aiPlan.conditions.sourceUrl} target="_blank" rel="noreferrer">Check the National Weather Service forecast</a>
+              </section>
+            )}
 
             {submitted && destinationFacts?.id === 'papago-park' && <ReadyToGoCard wantsShade={wantsShade} needsStrollerAccess={needsStrollerAccess} />}
 
@@ -948,7 +1004,8 @@ const TripBuilder: React.FC = () => {
                 </section>
 
                 <details className="journey-disclosure"><summary>More preparation tips</summary><ul className="space-y-2">{plan.extras.map(item => <li key={item}>{item}</li>)}</ul></details>
-                <TripBuilderResultEnhancer tripPreferences={shareParams.toString()} itinerary={hourlyItinerary} personalizing={aiPlanStatus === 'loading'} sections={[
+                <TripBuilderResultEnhancer tripPreferences={shareParams.toString()} itinerary={hourlyItinerary} personalizing={aiPlanStatus === 'loading'} dietaryNeeds={dietaryNeeds} sections={[
+                  ...(dietaryNeeds.length ? [{title: 'Food preferences', description: `${dietaryNeeds.join(', ')}. For allergies, contact the venue directly to confirm ingredients and cross-contact.`}] : []),
                   {title: 'Trip overview', description: plan.intro},
                   ...(isEstrella ? [{title:'Fit and tradeoffs',description:estrellaVisit.notes.length ? estrellaVisit.notes.join(' ') : 'A short visit; recheck the current park alert before departure.'},{title:'Directions and current conditions',description:`Park entrance: ${ESTRELLA_DIRECTIONS} Current alert: ${ESTRELLA_ALERT}`}]:[]),
                   {title: 'Starting area', description: `${originLabel(origin)}. Drive limit: ${maxDriveMinutes} minutes one way. Times are planning estimates; check your route before leaving.`},

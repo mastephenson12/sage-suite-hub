@@ -107,8 +107,8 @@ function buildPackingItems({
   return items;
 }
 
-type Props = { tripPreferences: string; itinerary: Array<{time: string; title: string; description: string}>; sections?: SavedTripSection[]; personalizing?: boolean };
-export default function TripBuilderResultEnhancer({ tripPreferences, itinerary, sections = [], personalizing = false }: Props) {
+type Props = { tripPreferences: string; itinerary: Array<{time: string; title: string; description: string}>; sections?: SavedTripSection[]; personalizing?: boolean; dietaryNeeds?: string[] };
+export default function TripBuilderResultEnhancer({ tripPreferences, itinerary, sections = [], personalizing = false, dietaryNeeds = [] }: Props) {
   const params = React.useMemo(() => new URLSearchParams(tripPreferences), [tripPreferences]);
   const [checkedItems, setCheckedItems] = React.useState<string[]>([]);
   const [includeToddlers, setIncludeToddlers] = React.useState(params.get('kids') !== 'no' && params.get('ages') === 'toddlers');
@@ -140,7 +140,7 @@ export default function TripBuilderResultEnhancer({ tripPreferences, itinerary, 
     ...itinerary.map(item => ({ title: `${item.time} — ${item.title}`, description: item.description })),
   ];
   return <section className="mt-8 space-y-6" aria-label="Keep and prepare your plan">
-    <SaveTripPlanCard key={key} destination={location} season={season} tripLength={tripLength} groupLabel={groupLabel} wantsShade={wantsShade} needsBathrooms={needsBathrooms} dietaryNeeds={pretty(params.get('needs'), 'No special request')} tripUrl={`${window.location.origin}/trip-builder?${key}`} itinerary={savedItinerary} packingItems={packingItems.map(item => ({id:item.id,label:item.label,helper:item.helper,packed:checkedItems.includes(item.id)}))} personalizing={personalizing} />
+    <SaveTripPlanCard key={key} destination={location} season={season} tripLength={tripLength} groupLabel={groupLabel} wantsShade={wantsShade} needsBathrooms={needsBathrooms} dietaryNeeds={dietaryNeeds.length ? dietaryNeeds.map(item => item === 'nut-allergy' ? 'Nut allergy' : item.replace(/-/g, ' ')).join(', ') : 'No special request'} tripUrl={`${window.location.origin}/trip-builder?${key}`} itinerary={savedItinerary} packingItems={packingItems.map(item => ({id:item.id,label:item.label,helper:item.helper,packed:checkedItems.includes(item.id)}))} personalizing={personalizing} />
     <details className="journey-disclosure"><summary>Before you leave · packing checklist ({checkedCount}/{packingItems.length})</summary>
       {hasKids && <label className="mb-5 flex gap-3 rounded-xl bg-slate-50 p-4"><input type="checkbox" checked={includeToddlers} onChange={e => setIncludeToddlers(e.target.checked)} /><span>Add toddler clothes and a carrier / stroller reminder</span></label>}
       <ul className="grid gap-3 sm:grid-cols-2">{packingItems.map(item => <li key={item.id}><label className="flex h-full cursor-pointer gap-3 rounded-xl border border-slate-200 p-4"><input type="checkbox" checked={checkedItems.includes(item.id)} onChange={() => {setCheckedItems(current => current.includes(item.id) ? current.filter(id => id !== item.id) : [...current,item.id]); trackEvent('packing_checklist_toggle', {destination:location,item:item.id});}} /><span><strong className="block">{item.label}</strong><span className="text-sm text-slate-600">{item.helper}</span></span></label></li>)}</ul>

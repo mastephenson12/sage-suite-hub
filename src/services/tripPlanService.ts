@@ -14,6 +14,12 @@ export type SageAiTripPlan = {
   backupPlan: string;
   cautions: string[];
   verificationNote: string;
+  outingDate: string;
+  dietaryNeeds: string[];
+  conditions: {
+    status: 'available' | 'unavailable'; date: string; location: string | null; summary: string | null;
+    highF: number | null; lowF: number | null; precipitationChance: number | null; alerts: string[]; message: string; sourceUrl: string;
+  };
 };
 
 export type SageTripPlanRequest = {
@@ -29,6 +35,8 @@ export type SageTripPlanRequest = {
   needsStrollerAccess: boolean;
   prefersEasyWalking?: boolean;
   maxDriveMinutes: number;
+  outingDate: string;
+  dietaryNeeds: string[];
 };
 
 export async function generateSageTripPlan(
