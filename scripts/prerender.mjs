@@ -1,5 +1,9 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
+import React from 'react';
+import { renderToString } from 'react-dom/server';
+import { build } from 'esbuild';
+import { MemoryRouter } from 'react-router-dom';
 import { renderFamilyGuide } from './render-family-guide.mjs';
 
 const familyGuideDetails = JSON.parse(await readFile(new URL('../src/data/familyGuideDetails.json', import.meta.url), 'utf8'));
@@ -858,7 +862,7 @@ const russianSedonaHtml = addLanguageAlternates(
 );
 await writeRoute(russianSedonaPath, russianSedonaHtml);
 
-const phoenixDayTripsHtml = addLanguageAlternates(
+let phoenixDayTripsHtml = addLanguageAlternates(
   applySeo(baseHtml, {
     title: 'Best Arizona Day Trips from Phoenix | Sage',
     description:
@@ -875,6 +879,34 @@ const phoenixDayTripsHtml = addLanguageAlternates(
     { hreflang: 'x-default', href: `${siteUrl}/arizona/day-trips-from-phoenix` },
   ]
 );
+// Render the existing page component so crawlers and readers without JavaScript
+// receive the same guide as visitors, rather than an empty application shell.
+const phoenixRenderPath = new URL('./.phoenix-prerender.mjs', import.meta.url);
+try {
+  await build({
+    entryPoints: ['src/pages/ArizonaDayTripsFromPhoenix.tsx'],
+    outfile: phoenixRenderPath.pathname,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    packages: 'external',
+  });
+  const { default: PhoenixDayTrips } = await import(phoenixRenderPath.href);
+  const guideHtml = renderToString(
+    React.createElement(MemoryRouter, {
+      initialEntries: ['/arizona/day-trips-from-phoenix'],
+    }, React.createElement(PhoenixDayTrips))
+  );
+  if (!phoenixDayTripsHtml.includes('<div id="root"></div>')) {
+    throw new Error('Missing prerender root for Phoenix day trips');
+  }
+  phoenixDayTripsHtml = phoenixDayTripsHtml.replace(
+    '<div id="root"></div>',
+    `<div id="root">${guideHtml}</div>`
+  );
+} finally {
+  await rm(phoenixRenderPath, { force: true });
+}
 await writeRoute('arizona/day-trips-from-phoenix', phoenixDayTripsHtml);
 
 const germanDayTripsHtml = addLanguageAlternates(
