@@ -376,6 +376,21 @@ export default function ArizonaDayTripsFromPhoenix() {
               </Link>
             ))}
           </div>
+
+          <aside className="mt-6 rounded-2xl border border-orange-200 bg-white p-5">
+            <h3 className="text-xl font-black tracking-tight">Already in Phoenix? Start with Papago Park</h3>
+            <p className="mt-2 text-sm leading-7 text-zinc-700">
+              Make it a short desert outing, with firsthand photos, parking and restroom
+              details, and a backup plan. Hole-in-the-Rock has steps and uneven rock;
+              choose another route if anyone needs a smooth, step-free walk.
+            </p>
+            <a
+              href="https://healthandtravels.com/papago-park-with-kids#at-a-glance"
+              className="mt-3 inline-flex min-h-11 items-center font-bold text-orange-800 underline underline-offset-4 hover:text-orange-950"
+            >
+              Read the Papago Park family guide
+            </a>
+          </aside>
         </div>
       </section>
 
