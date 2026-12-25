@@ -47,6 +47,7 @@ const staticRoutes = [
   { path: '/ru/arizona/hikes-with-kids', changefreq: 'weekly', priority: '0.9' },
   { path: '/ru/arizona/day-trips-from-phoenix', changefreq: 'weekly', priority: '0.9' },
   { path: '/de/arizona/tagesausfluege-ab-phoenix', changefreq: 'weekly', priority: '0.9' },
+  { path: '/arizona/stroller-friendly-walks-phoenix', changefreq: 'monthly', priority: '0.8' },
   { path: '/arizona/day-trips-from-phoenix', changefreq: 'weekly', priority: '0.9' },
   { path: '/arizona/flagstaff-with-kids', changefreq: 'weekly', priority: '0.95' },
   { path: '/de/arizona/flagstaff-mit-kindern', changefreq: 'weekly', priority: '0.95' },

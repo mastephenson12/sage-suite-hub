@@ -1,3 +1,4 @@
+import PhoenixStrollerWalks from './pages/PhoenixStrollerWalks';
 import React from 'react';
 import {
   BrowserRouter as Router,
@@ -249,6 +250,7 @@ function AppContent() {
           <Route path="/arizona/food-stop-finder" element={<ArizonaFoodStopFinder />} />
           <Route path="/arizona/first-trip" element={<ArizonaFirstTripGuide />} />
           <Route path="/arizona/plan-by-situation" element={<ArizonaPlanBySituation />} />
+          <Route path="/arizona/stroller-friendly-walks-phoenix" element={<PhoenixStrollerWalks />} />
           <Route path="/arizona/day-trips-from-phoenix" element={<ArizonaDayTripsFromPhoenix />} />
           <Route path="/arizona/weekend-trips" element={<ArizonaWeekendTrips />} />
           <Route path="/arizona/family-adventures-by-season" element={<ArizonaSeasonalFamilyAdventures />} />
