@@ -1,4 +1,5 @@
 import React from 'react';
+import WhatsAppTripInvite from './WhatsAppTripInvite';
 import { createTripShareLink, type TripSnapshotInput } from '../utils/sharedTrips';
 import { trackEvent } from '../utils/analytics';
 
@@ -39,6 +40,7 @@ export default function ExactTripShare({ trip, disabled = false }: { trip: TripS
         try { await navigator.clipboard.writeText(link); setMessage('Link copied. Share it with the people you choose.'); trackEvent('trip_share_link_copied', { location: 'exact_trip_share', page_search: '', page_location: window.location.origin + window.location.pathname }); }
         catch { setMessage('Select and copy the link above.'); }
       }}>Copy plan link</button>
+      <WhatsAppTripInvite destination={trip.destination} planLink={link} />
     </div>}
     {message && <p role="status" className="mt-3 text-sm font-semibold text-blue-900">{message}</p>}
   </section>;
