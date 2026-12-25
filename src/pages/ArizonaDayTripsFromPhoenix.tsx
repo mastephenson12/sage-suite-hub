@@ -304,6 +304,7 @@ export default function ArizonaDayTripsFromPhoenix() {
 
   return (
     <main className="min-h-screen bg-white text-zinc-900">
+      <Link to="/arizona/stroller-friendly-walks-phoenix" className="block px-6 py-4 font-semibold underline">Bringing a stroller? Compare Phoenix-area walks, parking and bathroom checks.</Link>
       <SEOJsonLd
         title="Best Arizona Day Trips from Phoenix | Sage"
         description="Find family-friendly Arizona day trips from Phoenix by drive time, season, heat, kids, visitors, easy hikes, food stops, and weekend range."

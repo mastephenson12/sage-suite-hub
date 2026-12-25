@@ -6,6 +6,7 @@ import { trails } from '../data/trails';
 import SEOJsonLd from '../components/SEOJsonLd';
 
 const hubLinks = [
+  { title: 'Stroller-Friendly Walks Near Phoenix', description: 'Compare paved routes, bathroom checks and parking before planning a short family outing.', to: '/arizona/stroller-friendly-walks-phoenix' },
   {
     title: 'Buscador de comida familiar en Arizona',
     description: 'Busca restaurantes y supermercados según las necesidades dietéticas de tu familia y prepara las preguntas importantes.',

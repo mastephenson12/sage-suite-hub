@@ -1058,3 +1058,14 @@ for (const destination of destinations) {
 }
 
 console.log(`Prerendered ${destinations.length + 17} Arizona SEO pages.`);
+
+// Render the stroller guide from its React source so the full comparison is crawlable.
+const strollerBundle = new URL('./.stroller-prerender.mjs', import.meta.url);
+try {
+  await build({ entryPoints: ['src/pages/PhoenixStrollerWalks.tsx'], outfile: strollerBundle.pathname, bundle: true, platform: 'node', format: 'esm', packages: 'external' });
+  const { default: Guide } = await import(strollerBundle.href);
+  const content = renderToString(React.createElement(MemoryRouter, { initialEntries: ['/arizona/stroller-friendly-walks-phoenix'] }, React.createElement(Guide)));
+  const html = applySeo(baseHtml, { title: 'Stroller-Friendly Walks Near Phoenix: Bathrooms & Parking | Sage', description: 'Compare three Phoenix-area stroller outings by surface, distance, parking and restroom checks, then plan with Sage.', url: `${siteUrl}/arizona/stroller-friendly-walks-phoenix`, faqs: [] });
+  if (!html.includes('<div id="root"></div>')) throw new Error('Missing stroller guide root');
+  await writeRoute('arizona/stroller-friendly-walks-phoenix', html.replace('<div id="root"></div>', `<div id="root">${content}</div>`));
+} finally { await rm(strollerBundle, { force: true }); }
