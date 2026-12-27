@@ -5,6 +5,7 @@ import ParentRealityCheckCard from './ParentRealityCheckCard';
 import { getFamilyTripFacts, formatFamilyTripFacts } from '../data/familyTripFacts';
 import { SavedTripSection } from '../utils/savedTrips';
 import { trackEvent } from '../utils/analytics';
+import NextAdventureNewsletter from './NextAdventureNewsletter';
 
 type PackingItem = {
   id: string;
@@ -147,5 +148,6 @@ export default function TripBuilderResultEnhancer({ tripPreferences, itinerary, 
     </details>
     <details className="journey-disclosure"><summary>Family pacing and backup reminders</summary><ParentRealityCheckCard hasKids={hasKids} season={season} tripLength={tripLength} wantsShade={wantsShade} needsBathrooms={needsBathrooms} /></details>
     <details className="journey-disclosure"><summary>Refine this plan or find food nearby</summary><div className="flex flex-wrap gap-4"><Link className="font-bold text-blue-900 underline" to={`/chat?${chatParams}`}>Refine with Sage</Link><Link className="font-bold text-blue-900 underline" to={`/arizona/food-stop-finder?${foodParams}`}>Find food nearby</Link><a className="font-bold text-blue-900 underline" href="https://healthandtravels.com/arizona">Explore more Arizona guides</a></div></details>
+    {!personalizing && <NextAdventureNewsletter />}
   </section>;
 }
